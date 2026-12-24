@@ -2,8 +2,8 @@
 resource "aws_lb" "myALB" {
   name               = "${var.name}-alb"
   load_balancer_type = "application"
-  security_groups    = [aws_security_group.albSG.id]
-  subnets            = aws_subnet.myPubSN[*].id
+  security_groups    = [var.alb_sg_id]
+  subnets            = var.subnet_ids
 }
 
 # 2) Target Group: health.html로 EC2 상태 확인
@@ -11,7 +11,7 @@ resource "aws_lb_target_group" "myTG" {
   name     = "${var.name}-tg"
   port     = 80
   protocol = "HTTP"
-  vpc_id   = aws_vpc.myVPC.id
+  vpc_id   = var.vpc_id
 
   health_check {
     path                = "/health.html"
@@ -50,14 +50,14 @@ resource "aws_launch_template" "myLT" {
   name_prefix            = "${var.name}-"
   image_id               = data.aws_ami.al2023.id
   instance_type          = var.instance_type
-  vpc_security_group_ids = [aws_security_group.webSG.id]
+  vpc_security_group_ids = [var.web_sg_id]
 
   user_data = base64encode(templatefile("${path.module}/user_data.sh", {
-    db_writer = aws_rds_cluster.myDB.endpoint
-    db_reader = aws_rds_cluster.myDB.reader_endpoint
+    db_writer = var.db_writer
+    db_reader = var.db_reader
     db_name   = var.db_name
     db_user   = var.db_username
-    db_pass   = random_password.db.result
+    db_pass   = var.db_password
   }))
 
   tag_specifications {
@@ -72,7 +72,7 @@ resource "aws_autoscaling_group" "myASG" {
   min_size                  = 2
   desired_capacity          = 2
   max_size                  = 4
-  vpc_zone_identifier       = aws_subnet.myPubSN[*].id
+  vpc_zone_identifier       = var.subnet_ids
   target_group_arns         = [aws_lb_target_group.myTG.arn]
   health_check_type         = "ELB"
   health_check_grace_period = 300
@@ -81,7 +81,4 @@ resource "aws_autoscaling_group" "myASG" {
     id      = aws_launch_template.myLT.id
     version = aws_launch_template.myLT.latest_version
   }
-
-  # EC2가 켜질 때 패키지를 받을 수 있도록 인터넷 경로를 먼저 만듦
-  depends_on = [aws_route_table_association.myPubRTassoc]
 }

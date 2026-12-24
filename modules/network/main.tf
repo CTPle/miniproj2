@@ -1,3 +1,13 @@
+# 현재 리전에서 쓸 수 있는 가용 영역 목록
+data "aws_availability_zones" "available" {
+  state = "available"
+
+  filter {
+    name   = "opt-in-status"
+    values = ["opt-in-not-required"]
+  }
+}
+
 # 1) VPC
 resource "aws_vpc" "myVPC" {
   cidr_block           = var.vpc_cidr

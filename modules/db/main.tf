@@ -7,7 +7,7 @@ resource "random_password" "db" {
 # 2) DB를 배치할 Private Subnet 묶음
 resource "aws_db_subnet_group" "myDBSubnet" {
   name       = "${var.name}-db-subnet"
-  subnet_ids = aws_subnet.myPriSN[*].id
+  subnet_ids = var.subnet_ids
   tags       = { Name = "${var.name}-db-subnet" }
 }
 
@@ -19,7 +19,7 @@ resource "aws_rds_cluster" "myDB" {
   master_username        = var.db_username
   master_password        = random_password.db.result
   db_subnet_group_name   = aws_db_subnet_group.myDBSubnet.name
-  vpc_security_group_ids = [aws_security_group.dbSG.id]
+  vpc_security_group_ids = [var.security_group_id]
   storage_encrypted      = true
   skip_final_snapshot    = true # 실습용: 삭제할 때 스냅샷을 남기지 않음
 }
@@ -30,7 +30,7 @@ resource "aws_rds_cluster_instance" "myDB" {
   identifier          = "${var.name}-db-${count.index + 1}"
   cluster_identifier  = aws_rds_cluster.myDB.id
   engine              = aws_rds_cluster.myDB.engine
-  instance_class      = var.db_instance_class
-  availability_zone   = data.aws_availability_zones.available.names[count.index]
+  instance_class      = var.instance_class
+  availability_zone   = var.availability_zones[count.index]
   publicly_accessible = false
 }

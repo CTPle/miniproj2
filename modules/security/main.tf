@@ -2,7 +2,7 @@
 resource "aws_security_group" "albSG" {
   name        = "${var.name}-alb-sg"
   description = "Allow HTTP from internet"
-  vpc_id      = aws_vpc.myVPC.id
+  vpc_id      = var.vpc_id
   tags        = { Name = "${var.name}-alb-sg" }
 }
 
@@ -24,7 +24,7 @@ resource "aws_vpc_security_group_egress_rule" "alb_out_all" {
 resource "aws_security_group" "webSG" {
   name        = "${var.name}-web-sg"
   description = "Allow HTTP from ALB only"
-  vpc_id      = aws_vpc.myVPC.id
+  vpc_id      = var.vpc_id
   tags        = { Name = "${var.name}-web-sg" }
 }
 
@@ -46,7 +46,7 @@ resource "aws_vpc_security_group_egress_rule" "web_out_all" {
 resource "aws_security_group" "dbSG" {
   name        = "${var.name}-db-sg"
   description = "Allow MySQL from WEB only"
-  vpc_id      = aws_vpc.myVPC.id
+  vpc_id      = var.vpc_id
   tags        = { Name = "${var.name}-db-sg" }
 }
 
